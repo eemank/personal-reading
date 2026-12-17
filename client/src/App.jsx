@@ -8,7 +8,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import "./App.css";
 
-const API = "http://localhost:5000/api/books";
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/books`;
 
 const DEMO = new URLSearchParams(window.location.search).get("demo");
 
