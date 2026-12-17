@@ -8,7 +8,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import "./App.css";
 
-const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/books`;
+const API = "https://openlibrary.org/search.json";
 
 const DEMO = new URLSearchParams(window.location.search).get("demo");
 
@@ -49,32 +49,49 @@ function App() {
     setStatus("idle");
   }, [demo]);
 
-  const searchBooks = async (e) => {
-    e?.preventDefault();
-    if (!query.trim()) return;
+  
+const searchBooks = async (e) => {
+  e?.preventDefault();
+  if (!query.trim()) return;
 
-    setDemo("normal");
-    setStatus("loading");
-    setMessage("");
+  setDemo("normal");
+  setStatus("loading");
+  setMessage("");
 
-    try {
-      const response = await fetch(
-        `${API}?q=${encodeURIComponent(query)}`
+  try {
+    const response = await fetch(
+      `${API}?q=${encodeURIComponent(query)}&limit=20`
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        "Open Library couldn't retrieve your books. Please try again."
       );
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Book search failed.");
-      }
-
-      const data = await response.json();
-      setResults(data.books || []);
-      setStatus(data.books?.length ? "success" : "empty-results");
-    } catch (error) {
-      setMessage(error.message || "Something went wrong. Please try again.");
-      setStatus("error");
     }
-  };
+
+    const data = await response.json();
+
+    const foundBooks = (data.docs || []).map((book) => ({
+      id: book.key,
+      title: book.title || "Untitled",
+      author: book.author_name?.[0] || "Unknown author",
+      year: book.first_publish_year || "Unknown",
+      cover: book.cover_i
+        ? `https://covers.openlibrary.org/b/id/${book.cover_i}-M.jpg`
+        : null,
+      subjects: book.subject?.slice(0, 3) || [],
+    }));
+
+    setResults(foundBooks);
+    setStatus(foundBooks.length ? "success" : "empty-results");
+
+  } catch (error) {
+    setMessage(
+      error.message || "Something went wrong. Please try again."
+    );
+    setStatus("error");
+  }
+};
 
   const addBook = (book) => {
     if (books.some((item) => item.id === book.id)) return;
